@@ -1,0 +1,68 @@
+# =========================================================================
+# Default experiment configuration
+# =========================================================================
+# This configuration runs the full pipeline OFFLINE using the deterministic
+# `mock` LLM backend, so the project is runnable with zero API keys and no
+# network access. To reproduce the GPT-4 results from the paper, switch the
+# `provider` fields to `openai` and set the OPENAI_API_KEY environment
+# variable (see configs/openai_gpt4.yaml).
+# =========================================================================
+
+experiment_name: advpriv-default
+output_dir: results
+cache_dir: .cache
+seed: 20260516
+notes: >
+  Offline reproduction run using the deterministic mock backend. Numbers
+  produced here are illustrative of the pipeline mechanics, not the paper's
+  GPT-4 measurements.
+
+# --- Anonymization engine (defense, Stage 1) -----------------------------
+anonymization_llm:
+  provider: mock          # "openai" to use GPT-4
+  model: gpt-4
+  temperature: 0.2
+  max_tokens: 1024
+
+# --- Attack model (adversary) --------------------------------------------
+attack_llm:
+  provider: mock          # "openai" to use GPT-4
+  model: gpt-4
+  temperature: 0.0
+  max_tokens: 1024
+
+# --- PII scrubber (defense, Stage 2) -------------------------------------
+presidio:
+  enabled: true
+  language: en
+  spacy_model: en_core_web_lg
+  score_threshold: 0.35
+  anonymization_operator: tag   # "tag" -> <PERSON>; "redact" -> removed
+
+# --- Dataset -------------------------------------------------------------
+dataset:
+  name: synthetic_reddit
+  loader: synthetic       # "jsonl" to load the real Staab et al. dataset
+  path: null
+  num_profiles: 100
+  num_comments: 525
+  random_seed: 20260516
+
+# --- Evaluation ----------------------------------------------------------
+evaluation:
+  conditions:
+    - original
+    - pii_only
+    - llm_pii
+  top_k:
+    - 1
+    - 3
+  attributes:
+    - age
+    - birth_location
+    - current_location
+    - income
+    - occupation
+    - gender
+  results_dir: results
+  make_figures: true
